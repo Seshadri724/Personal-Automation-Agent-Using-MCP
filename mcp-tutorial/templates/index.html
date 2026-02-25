@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Personal Automation Agent — Your AI-powered morning briefing">
+  <title>Personal Automation Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container">
+  <!-- ─── Header ────────────────────────────────────────────── -->
+  <header class="header">
+    <span class="header__icon">&#9889;</span>
+    <h1 class="header__title">Personal Automation Agent</h1>
+    <p class="header__subtitle">Your AI-powered morning briefing</p>
+    <span class="header__date">&#128197; {{ target_date }}</span>
+  </header>
+
+  <!-- ─── Meetings Card ─────────────────────────────────────── -->
+  <section class="card" id="meetings-card">
+    <div class="card__header">
+      <div class="card__icon">&#128197;</div>
+      <h2 class="card__title">Today's Meetings</h2>
+      <span class="card__badge badge--blue">{{ brief.meetings | length }}</span>
+    </div>
+    {% if brief.meetings %}
+      {% for m in brief.meetings %}
+      <div class="meeting">
+        <span class="meeting__time">{{ m.start }} &ndash; {{ m.end }}</span>
+        <div class="meeting__info">
+          <div class="meeting__title">{{ m.summary }}</div>
+          <div class="meeting__meta">
+            {% if m.location %}&#128205; {{ m.location }}{% endif %}
+            {% if m.description %} &mdash; {{ m.description[:80] }}{% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">No meetings scheduled for today.</div>
+    {% endif %}
+  </section>
+
+  <!-- ─── Relevant Notes Card ───────────────────────────────── -->
+  <section class="card" id="notes-card">
+    <div class="card__header">
+      <div class="card__icon">&#128221;</div>
+      <h2 class="card__title">Relevant Notes</h2>
+      <span class="card__badge badge--purple">{{ brief.relevant_notes | length }}</span>
+    </div>
+    {% if brief.relevant_notes %}
+      {% for n in brief.relevant_notes %}
+      <div class="note-item">
+        <div class="note-item__rank">{{ loop.index }}</div>
+        <div class="note-item__info">
+          <div class="note-item__title">{{ n.title }}</div>
+          <div class="note-item__tags">
+            {% for tag in n.tags %}#{{ tag }} {% endfor %}
+            {% if n.due %}&middot; Due: {{ n.due }}{% endif %}
+          </div>
+        </div>
+        <span class="note-item__priority priority--{{ n.priority }}">{{ n.priority }}</span>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">No relevant notes found for today.</div>
+    {% endif %}
+  </section>
+
+  <!-- ─── TODOs Card ────────────────────────────────────────── -->
+  <section class="card" id="todos-card">
+    <div class="card__header">
+      <div class="card__icon">&#9989;</div>
+      <h2 class="card__title">Actionable TODOs</h2>
+      <span class="card__badge badge--amber">{{ brief.todos | length }}</span>
+    </div>
+    {% if brief.todos %}
+      {% for t in brief.todos %}
+      <div class="todo-item">
+        <div class="todo-item__checkbox"></div>
+        <span class="todo-item__text">{{ t.task }}</span>
+        <span class="todo-item__source">{{ t.source }}</span>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">No pending TODOs. You're all caught up!</div>
+    {% endif %}
+  </section>
+
+  <!-- ─── Scripts Card ──────────────────────────────────────── -->
+  <section class="card" id="scripts-card">
+    <div class="card__header">
+      <div class="card__icon">&#9881;</div>
+      <h2 class="card__title">Quick Actions</h2>
+      <span class="card__badge badge--green">{{ scripts | length }}</span>
+    </div>
+    <div class="script-buttons">
+      {% for s in scripts %}
+        {% if s.exists %}
+        <button class="btn btn--primary"
+                onclick="runScript('{{ s.name }}')"
+                id="btn-{{ s.name }}">
+          &#9654; {{ s.name | replace('_', ' ') | title }}
+        </button>
+        {% else %}
+        <button class="btn btn--outline" disabled title="Script file missing">
+          &#10060; {{ s.name | replace('_', ' ') | title }}
+        </button>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <pre class="script-output" id="script-output"></pre>
+  </section>
+
+  <footer class="footer">
+    Personal Automation Agent &middot; Running locally &middot; Your data stays private
+  </footer>
+</div>
+
+<script>
+async function runScript(scriptName) {
+  const btn = document.getElementById('btn-' + scriptName);
+  const output = document.getElementById('script-output');
+
+  // Show loading state
+  const originalText = btn.innerHTML;
+  btn.classList.add('btn--loading');
+  btn.innerHTML = '<span class="loading">&#8987;</span> Running...';
+
+  try {
+    const resp = await fetch('/api/run-script', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ script_name: scriptName }),
+    });
+    const data = await resp.json();
+
+    output.textContent = data.output;
+    output.classList.add('visible');
+  } catch (err) {
+    output.textContent = 'Error: ' + err.message;
+    output.classList.add('visible');
+  } finally {
+    btn.classList.remove('btn--loading');
+    btn.innerHTML = originalText;
+  }
+}
+</script>
+</body>
+</html>

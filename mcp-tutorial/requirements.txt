@@ -1,0 +1,15 @@
+# MCP Framework
+mcp
+
+# Calendar parsing
+icalendar
+python-dateutil
+
+# YAML front matter in markdown notes
+pyyaml
+
+# Web UI
+flask
+
+# Testing
+pytest
